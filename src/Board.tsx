@@ -2,6 +2,7 @@ import { Canvas, Circle, Group, Rect } from '@shopify/react-native-skia';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import {
   contains,
@@ -24,6 +25,17 @@ type Drag =
   | { kind: 'move'; start: BoardImage }
   | { kind: 'resize'; start: BoardImage; sx: number; sy: number };
 
+type Point = { x: number; y: number };
+
+type GestureState = {
+  down: Point;
+  drag: Drag | null;
+  pinching: boolean;
+  lastScale: number;
+  lastFocus: Point;
+  pinchTarget: string | null;
+};
+
 export default function Board() {
   const [images, setImages] = useState<BoardImage[]>([]);
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, scale: 1 });
@@ -32,7 +44,15 @@ export default function Board() {
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
   const size = useRef({ width: 0, height: 0 });
-  const canvasRef = useRef<View>(null);
+  const canvasRef = useRef<ViewInstance | null>(null);
+  const gestureState = useRef<GestureState>({
+    down: { x: 0, y: 0 },
+    drag: null,
+    pinching: false,
+    lastScale: 1,
+    lastFocus: { x: 0, y: 0 },
+    pinchTarget: null,
+  });
 
   // Los gestos leen siempre el estado más reciente desde esta referencia.
   const latest = useRef({ images, camera, selectedId });
@@ -97,13 +117,6 @@ export default function Board() {
   };
 
   const gesture = useMemo(() => {
-    let down = { x: 0, y: 0 };
-    let drag: Drag | null = null;
-    let pinching = false;
-    let lastScale = 1;
-    let lastFocus = { x: 0, y: 0 };
-    let pinchTarget: string | null = null;
-
     const tap = Gesture.Tap()
       .runOnJS(true)
       .onEnd((e, success) => {
@@ -119,34 +132,37 @@ export default function Board() {
       .maxPointers(1)
       .minDistance(4)
       .onBegin((e) => {
-        down = { x: e.x, y: e.y };
-        drag = null;
+        gestureState.current.down = { x: e.x, y: e.y };
+        gestureState.current.drag = null;
       })
       .onStart(() => {
-        if (pinching) return;
+        const state = gestureState.current;
+        if (state.pinching) return;
         const { images, camera, selectedId } = latest.current;
-        const p = toWorld(down, camera);
+        const p = toWorld(state.down, camera);
         const selected = images.find((i) => i.id === selectedId);
         const corner =
           selected &&
           corners(selected).find((c) => Math.hypot(c.x - p.x, c.y - p.y) <= 24 / camera.scale);
         if (selected && corner) {
-          drag = { kind: 'resize', start: selected, sx: corner.sx, sy: corner.sy };
+          state.drag = { kind: 'resize', start: selected, sx: corner.sx, sy: corner.sy };
           return;
         }
         const hit = hitTest(images, p);
         if (hit) {
           select(hit.id);
-          drag = { kind: 'move', start: hit };
+          state.drag = { kind: 'move', start: hit };
         } else {
-          drag = { kind: 'camera', start: camera };
+          state.drag = { kind: 'camera', start: camera };
         }
       })
       .onUpdate((e) => {
-        if (!drag || pinching) return;
+        const state = gestureState.current;
+        const { drag } = state;
+        if (!drag || state.pinching) return;
         const { camera } = latest.current;
-        const dx = e.x - down.x;
-        const dy = e.y - down.y;
+        const dx = e.translationX;
+        const dy = e.translationY;
         if (drag.kind === 'camera') {
           setCamera({ ...drag.start, x: drag.start.x + dx, y: drag.start.y + dy });
         } else if (drag.kind === 'move') {
@@ -156,7 +172,14 @@ export default function Board() {
             y: drag.start.y + dy / camera.scale,
           });
         } else {
-          replace(resizeFromCorner(drag.start, drag.sx, drag.sy, toWorld(e, camera)));
+          replace(
+            resizeFromCorner(
+              drag.start,
+              drag.sx,
+              drag.sy,
+              toWorld({ x: state.down.x + dx, y: state.down.y + dy }, camera),
+            ),
+          );
         }
       });
 
@@ -164,25 +187,27 @@ export default function Board() {
     const pinch = Gesture.Pinch()
       .runOnJS(true)
       .onStart((e) => {
-        pinching = true;
-        drag = null;
-        lastScale = 1;
-        lastFocus = { x: e.focalX, y: e.focalY };
+        const state = gestureState.current;
+        state.pinching = true;
+        state.drag = null;
+        state.lastScale = 1;
+        state.lastFocus = { x: e.focalX, y: e.focalY };
         const { images, camera, selectedId } = latest.current;
         const selected = images.find((i) => i.id === selectedId);
-        pinchTarget =
-          selected && contains(selected, toWorld(lastFocus, camera)) ? selected.id : null;
+        state.pinchTarget =
+          selected && contains(selected, toWorld(state.lastFocus, camera)) ? selected.id : null;
       })
       .onUpdate((e) => {
         if (e.numberOfPointers < 2) return;
-        const factor = e.scale / lastScale;
+        const state = gestureState.current;
+        const factor = e.scale / state.lastScale;
         const focus = { x: e.focalX, y: e.focalY };
-        const dx = focus.x - lastFocus.x;
-        const dy = focus.y - lastFocus.y;
-        lastScale = e.scale;
-        lastFocus = focus;
-        if (pinchTarget) {
-          const id = pinchTarget;
+        const dx = focus.x - state.lastFocus.x;
+        const dy = focus.y - state.lastFocus.y;
+        state.lastScale = e.scale;
+        state.lastFocus = focus;
+        if (state.pinchTarget) {
+          const id = state.pinchTarget;
           setImages((list) => list.map((i) => (i.id === id ? scaleImage(i, factor) : i)));
         } else {
           setCamera((c) => {
@@ -192,7 +217,7 @@ export default function Board() {
         }
       })
       .onFinalize(() => {
-        pinching = false;
+        gestureState.current.pinching = false;
       });
 
     return Gesture.Race(tap, Gesture.Simultaneous(pan, pinch));
