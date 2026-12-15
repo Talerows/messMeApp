@@ -11,6 +11,7 @@ import {
   hitTest,
   resizeFromCorner,
   scaleImage,
+  snapImageToEdges,
   toWorld,
   zoomAt,
 } from './geometry';
@@ -190,11 +191,12 @@ export default function Board(props: {
         if (drag.kind === 'camera') {
           setCamera({ ...drag.start, x: drag.start.x + dx, y: drag.start.y + dy });
         } else if (drag.kind === 'move') {
-          replace({
+          const moved = {
             ...drag.start,
             x: drag.start.x + dx / camera.scale,
             y: drag.start.y + dy / camera.scale,
-          });
+          };
+          replace(snapImageToEdges(moved, latest.current.images, 8 / camera.scale));
         } else {
           replace(
             resizeFromCorner(
