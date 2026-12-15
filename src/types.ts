@@ -17,6 +17,12 @@ export type BoardImage = {
 /** pantalla = lienzo * scale + (x, y) */
 export type Camera = { x: number; y: number; scale: number };
 
+export type ThemeMode = 'light' | 'dark';
+
+export type ThemePreference = {
+  mode: ThemeMode;
+};
+
 export type SavedBoard = {
   images: Omit<BoardImage, 'uri'>[];
   camera: Camera;
