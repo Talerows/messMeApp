@@ -1,6 +1,6 @@
 # SPEC 01 — Tema, alineación magnética y paneo web
 
-> **Estado:** Aprobado
+> **Estado:** Implementado 
 > **Depende de:** Ninguna
 > **Fecha:** 2026-12-15
 > **Objetivo:** Agregar un tema oscuro con preferencia persistente, alineación magnética por bordes al mover imágenes y paneo web con arrastre izquierdo desde cualquier punto, conservando el paneo con botón derecho en espacios vacíos.
@@ -52,15 +52,15 @@ export type ThemePreference = {
 
 ## Criterios de aceptación
 
-- [ ] El primer inicio usa tema oscuro; el toggle alterna entre tema claro y oscuro.
-- [ ] El cambio de tema se aplica al área segura, el lienzo y todos los controles, y se mantiene después de cerrar y volver a abrir la aplicación o recargar el navegador.
-- [ ] La preferencia de tema se guarda aparte del tablero; cargar o guardar el tablero no la reemplaza.
-- [ ] Al arrastrar una imagen, sus bordes pueden ajustarse a bordes paralelos o enfrentados de otra imagen cuando la separación sea de 8 px o menos en pantalla.
-- [ ] A más de 8 px de distancia no se aplica el ajuste magnético.
-- [ ] Cuando hay varios ajustes posibles, se aplica solo el de menor desplazamiento; no se combinan ajustes X e Y.
-- [ ] En web, arrastrar con el botón derecho panea el lienzo tanto desde espacio vacío como desde encima de una imagen, sin mover ni redimensionar esa imagen.
-- [ ] El menú contextual del navegador no interrumpe el gesto con botón derecho dentro del lienzo.
-- [ ] Los gestos táctiles actuales de paneo, movimiento y redimensionado siguen funcionando en móvil.
+- [x] El primer inicio usa tema oscuro; el toggle alterna entre tema claro y oscuro.
+- [x] El cambio de tema se aplica al área segura, el lienzo y todos los controles, y se mantiene después de cerrar y volver a abrir la aplicación o recargar el navegador.
+- [x] La preferencia de tema se guarda aparte del tablero; cargar o guardar el tablero no la reemplaza.
+- [x] Al arrastrar una imagen, sus bordes pueden ajustarse a bordes paralelos o enfrentados de otra imagen cuando la separación sea de 8 px o menos en pantalla.
+- [x] A más de 8 px de distancia no se aplica el ajuste magnético.
+- [x] Cuando hay varios ajustes posibles, se aplica solo el de menor desplazamiento; no se combinan ajustes X e Y.
+- [x] En web, arrastrar con el botón derecho panea el lienzo tanto desde espacio vacío como desde encima de una imagen, sin mover ni redimensionar esa imagen.
+- [x] El menú contextual del navegador no interrumpe el gesto con botón derecho dentro del lienzo.
+- [x] Los gestos táctiles actuales de paneo, movimiento y redimensionado siguen funcionando en móvil.
 
 ## Decisiones tomadas y descartadas
 

@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { ViewInstance } from 'react-native';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import { Gesture, GestureDetector, MouseButton } from 'react-native-gesture-handler';
 import {
   contains,
   corners,
@@ -125,8 +125,13 @@ export default function Board(props: {
       const focus = { x: e.clientX - box.left, y: e.clientY - box.top };
       setCamera((c) => zoomAt(c, focus, Math.exp(-e.deltaY * 0.0015)));
     };
+    const onContextMenu = (e: MouseEvent) => e.preventDefault();
     node.addEventListener('wheel', onWheel, { passive: false });
-    return () => node.removeEventListener('wheel', onWheel);
+    node.addEventListener('contextmenu', onContextMenu);
+    return () => {
+      node.removeEventListener('wheel', onWheel);
+      node.removeEventListener('contextmenu', onContextMenu);
+    };
   }, []);
 
   const replace = (next: BoardImage) =>
@@ -144,6 +149,7 @@ export default function Board(props: {
   const gesture = useMemo(() => {
     const tap = Gesture.Tap()
       .runOnJS(true)
+      .mouseButton(MouseButton.LEFT)
       .onEnd((e, success) => {
         if (!success) return;
         const { images, camera } = latest.current;
@@ -154,6 +160,7 @@ export default function Board(props: {
 
     const pan = Gesture.Pan()
       .runOnJS(true)
+      .mouseButton(MouseButton.LEFT)
       .maxPointers(1)
       .minDistance(4)
       .onBegin((e) => {
@@ -209,6 +216,28 @@ export default function Board(props: {
         }
       });
 
+    const rightPan = Gesture.Pan()
+      .runOnJS(true)
+      .mouseButton(MouseButton.RIGHT)
+      .enabled(Platform.OS === 'web')
+      .maxPointers(1)
+      .minDistance(4)
+      .onStart(() => {
+        gestureState.current.drag = { kind: 'camera', start: latest.current.camera };
+      })
+      .onUpdate((e) => {
+        const drag = gestureState.current.drag;
+        if (!drag || drag.kind !== 'camera') return;
+        setCamera({
+          ...drag.start,
+          x: drag.start.x + e.translationX,
+          y: drag.start.y + e.translationY,
+        });
+      })
+      .onFinalize(() => {
+        gestureState.current.drag = null;
+      });
+
     // Dos dedos: sobre la imagen seleccionada la escala; fuera, hace zoom.
     const pinch = Gesture.Pinch()
       .runOnJS(true)
@@ -246,7 +275,7 @@ export default function Board(props: {
         gestureState.current.pinching = false;
       });
 
-    return Gesture.Race(tap, Gesture.Simultaneous(pan, pinch));
+    return Gesture.Race(tap, Gesture.Simultaneous(pan, rightPan, pinch));
   }, []);
 
   const addImages = async () => {
