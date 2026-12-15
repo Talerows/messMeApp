@@ -23,6 +23,62 @@ export function contains(img: BoardImage, p: Point): boolean {
   return Math.abs(p.x - img.x) <= img.width / 2 && Math.abs(p.y - img.y) <= img.height / 2;
 }
 
+/** Aligns one pair of overlapping parallel edges, choosing the smallest offset. */
+export function snapImageToEdges(
+  moving: BoardImage,
+  images: BoardImage[],
+  maxDistance: number,
+): BoardImage {
+  let bestOffset: { axis: 'x' | 'y'; value: number } | null = null;
+  const left = moving.x - moving.width / 2;
+  const right = moving.x + moving.width / 2;
+  const top = moving.y - moving.height / 2;
+  const bottom = moving.y + moving.height / 2;
+
+  const consider = (
+    best: { axis: 'x' | 'y'; value: number } | null,
+    axis: 'x' | 'y',
+    value: number,
+  ) => {
+    if (
+      Math.abs(value) <= maxDistance &&
+      (!best || Math.abs(value) < Math.abs(best.value))
+    ) {
+      return { axis, value };
+    }
+    return best;
+  };
+
+  for (const other of images) {
+    if (other.id === moving.id) continue;
+
+    const otherLeft = other.x - other.width / 2;
+    const otherRight = other.x + other.width / 2;
+    const otherTop = other.y - other.height / 2;
+    const otherBottom = other.y + other.height / 2;
+    const overlapsY = bottom >= otherTop && top <= otherBottom;
+    const overlapsX = right >= otherLeft && left <= otherRight;
+
+    if (overlapsY) {
+      bestOffset = consider(bestOffset, 'x', otherLeft - left);
+      bestOffset = consider(bestOffset, 'x', otherRight - left);
+      bestOffset = consider(bestOffset, 'x', otherLeft - right);
+      bestOffset = consider(bestOffset, 'x', otherRight - right);
+    }
+    if (overlapsX) {
+      bestOffset = consider(bestOffset, 'y', otherTop - top);
+      bestOffset = consider(bestOffset, 'y', otherBottom - top);
+      bestOffset = consider(bestOffset, 'y', otherTop - bottom);
+      bestOffset = consider(bestOffset, 'y', otherBottom - bottom);
+    }
+  }
+
+  if (!bestOffset) return moving;
+  return bestOffset.axis === 'x'
+    ? { ...moving, x: moving.x + bestOffset.value }
+    : { ...moving, y: moving.y + bestOffset.value };
+}
+
 /** La imagen de más arriba bajo el punto (la última se dibuja encima). */
 export function hitTest(images: BoardImage[], p: Point): BoardImage | undefined {
   for (let i = images.length - 1; i >= 0; i--) {

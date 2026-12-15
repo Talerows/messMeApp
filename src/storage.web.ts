@@ -1,5 +1,5 @@
 // Almacenamiento en el navegador (IndexedDB).
-import type { SavedBoard } from './types';
+import type { SavedBoard, ThemePreference } from './types';
 
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -47,4 +47,18 @@ export async function loadBoard(): Promise<SavedBoard | null> {
 
 export async function saveBoard(board: SavedBoard): Promise<void> {
   await run('readwrite', (s) => s.put(board, 'board'));
+}
+
+export async function loadThemePreference(): Promise<ThemePreference> {
+  const stored = await run<Partial<ThemePreference> | undefined>(
+    'readonly',
+    (s) => s.get('theme'),
+  );
+  return stored?.mode === 'light' || stored?.mode === 'dark'
+    ? { mode: stored.mode }
+    : { mode: 'dark' };
+}
+
+export async function saveThemePreference(preference: ThemePreference): Promise<void> {
+  await run('readwrite', (s) => s.put(preference, 'theme'));
 }

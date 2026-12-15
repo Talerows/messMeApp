@@ -9,7 +9,16 @@ Aplicación multiplataforma para crear un tablero visual de referencias. Permite
 - Desplazar y acercar/alejar el lienzo; centrar todas las imágenes.
 - Voltear imágenes horizontal o verticalmente.
 - Aplicar escala de grises a una imagen o a todo el tablero.
+- Alternar entre tema claro y oscuro; la preferencia se conserva independientemente del tablero.
+- Alinear magnéticamente bordes paralelos o enfrentados al mover imágenes, si están a 8 px o menos en pantalla; se aplica solo el ajuste más cercano.
 - Guardar el tablero automáticamente en el dispositivo o navegador.
+
+## Gestos
+
+- En móvil, arrastra con un dedo para mover imágenes o desplazar el lienzo desde un espacio vacío; usa dos dedos sobre la imagen seleccionada para redimensionarla, o fuera de ella para acercar/alejar el lienzo.
+- En web, arrastra con el botón izquierdo para mover imágenes, o desde una esquina seleccionada para redimensionarlas; desde un espacio vacío desplaza el lienzo.
+- En web, arrastra con el botón derecho desde cualquier punto del lienzo para desplazarlo, incluso desde encima de una imagen; la selección se conserva.
+- En web, usa la rueda del mouse para acercar o alejar el lienzo.
 
 ## Tecnologías
 
