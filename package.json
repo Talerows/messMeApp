@@ -19,9 +19,13 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "gh-pages": "^6.3.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
+    "predeploy": "npx expo export --platform web && node -e \"const fs=require('fs'),path=require('path'); const src=path.join('dist','canvaskit.wasm'); const dest=path.join('dist','_expo','static','js','web'); fs.mkdirSync(dest,{recursive:true}); if(fs.existsSync(src)) fs.renameSync(src,path.join(dest,'canvaskit.wasm'));\"",
+    "build:web": "npx expo export --platform web && node -e \"const fs=require('fs'),path=require('path'); const src=path.join('dist','canvaskit.wasm'); const dest=path.join('dist','_expo','static','js','web'); fs.mkdirSync(dest,{recursive:true}); if(fs.existsSync(src)) fs.renameSync(src,path.join(dest,'canvaskit.wasm'));\"",
+    "deploy": "gh-pages --nojekyll -d dist",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
