@@ -50,6 +50,7 @@ export default function Board(props: {
           canvas: '#1e1e1e',
           empty: '#888',
           error: '#ff8a80',
+          toolbar: 'rgba(42, 42, 42, 0.60)',
           button: '#3a3a3a',
           label: '#fff',
         }
@@ -58,6 +59,7 @@ export default function Board(props: {
           canvas: '#ffffff',
           empty: '#777',
           error: '#b3261e',
+          toolbar: 'rgba(231, 234, 238, 0.60)',
           button: '#dfe3e8',
           label: '#202124',
         };
@@ -80,8 +82,8 @@ export default function Board(props: {
   });
 
   // Los gestos leen siempre el estado más reciente desde esta referencia.
-  const latest = useRef({ images, camera, selectedId });
-  latest.current = { images, camera, selectedId };
+  const latest = useRef({ images, camera, selectedId, boardOnly });
+  latest.current = { images, camera, selectedId, boardOnly };
 
   // Abrir el tablero guardado.
   useEffect(() => {
@@ -152,7 +154,8 @@ export default function Board(props: {
       .mouseButton(MouseButton.LEFT)
       .onEnd((e, success) => {
         if (!success) return;
-        const { images, camera } = latest.current;
+        const { images, camera, boardOnly } = latest.current;
+        if (boardOnly) return;
         const hit = hitTest(images, toWorld(e, camera));
         if (hit) select(hit.id);
         else setSelectedId(null);
@@ -170,7 +173,11 @@ export default function Board(props: {
       .onStart(() => {
         const state = gestureState.current;
         if (state.pinching) return;
-        const { images, camera, selectedId } = latest.current;
+        const { images, camera, selectedId, boardOnly } = latest.current;
+        if (boardOnly) {
+          state.drag = { kind: 'camera', start: camera };
+          return;
+        }
         const p = toWorld(state.down, camera);
         const selected = images.find((i) => i.id === selectedId);
         const corner =
@@ -238,7 +245,7 @@ export default function Board(props: {
         gestureState.current.drag = null;
       });
 
-    // Dos dedos: sobre la imagen seleccionada la escala; fuera, hace zoom.
+    // Dos dedos: en modo tablero siempre hacen zoom; de otro modo escalan la imagen seleccionada.
     const pinch = Gesture.Pinch()
       .runOnJS(true)
       .onStart((e) => {
@@ -247,10 +254,12 @@ export default function Board(props: {
         state.drag = null;
         state.lastScale = 1;
         state.lastFocus = { x: e.focalX, y: e.focalY };
-        const { images, camera, selectedId } = latest.current;
+        const { images, camera, selectedId, boardOnly } = latest.current;
         const selected = images.find((i) => i.id === selectedId);
         state.pinchTarget =
-          selected && contains(selected, toWorld(state.lastFocus, camera)) ? selected.id : null;
+          !boardOnly && selected && contains(selected, toWorld(state.lastFocus, camera))
+            ? selected.id
+            : null;
       })
       .onUpdate((e) => {
         if (e.numberOfPointers < 2) return;
@@ -397,33 +406,32 @@ export default function Board(props: {
             {boardOnly ? 'Mostrar controles' : 'Solo tablero'}
           </Text>
         </Pressable>
+        {!boardOnly && (
+            <BoardToolbar
+              palette={palette}
+              canAddImages={ready}
+              onAddImages={addImages}
+              onCenter={() => setCamera(fitAll(images, size.current.width, size.current.height))}
+              allGray={allGray}
+              onToggleAllGray={() => setAllGray((v) => !v)}
+              selected={selected}
+              onToggleFlipX={() => {
+                if (selected) replace({ ...selected, flipX: !selected.flipX });
+              }}
+              onToggleFlipY={() => {
+                if (selected) replace({ ...selected, flipY: !selected.flipY });
+              }}
+              onToggleSelectedGray={() => {
+                if (selected) replace({ ...selected, gray: !selected.gray });
+              }}
+              onRemoveSelected={remove}
+              theme={theme}
+              onToggleTheme={onToggleTheme}
+            />
+        )}
       </View>
 
       {error !== '' && <Text style={[styles.error, { color: palette.error }]}>{error}</Text>}
-
-      {!boardOnly && (
-        <BoardToolbar
-          palette={palette}
-          canAddImages={ready}
-          onAddImages={addImages}
-          onCenter={() => setCamera(fitAll(images, size.current.width, size.current.height))}
-          allGray={allGray}
-          onToggleAllGray={() => setAllGray((v) => !v)}
-          selected={selected}
-          onToggleFlipX={() => {
-            if (selected) replace({ ...selected, flipX: !selected.flipX });
-          }}
-          onToggleFlipY={() => {
-            if (selected) replace({ ...selected, flipY: !selected.flipY });
-          }}
-          onToggleSelectedGray={() => {
-            if (selected) replace({ ...selected, gray: !selected.gray });
-          }}
-          onRemoveSelected={remove}
-          theme={theme}
-          onToggleTheme={onToggleTheme}
-        />
-      )}
     </View>
   );
 }
@@ -442,5 +450,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 8,
+  },
+  toolbarOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1,
   },
 });

@@ -4,6 +4,7 @@ import type { BoardImage, ThemeMode } from './types';
 type ToolbarPalette = {
   button: string;
   label: string;
+  toolbar: string;
 };
 
 type BoardToolbarProps = {
@@ -26,7 +27,10 @@ export default function BoardToolbar(props: BoardToolbarProps) {
   const { palette, selected } = props;
 
   return (
-    <View style={styles.toolbar}>
+    <View  
+    style={[styles.toolbar,
+      { backgroundColor: palette.toolbar }]}
+    >
       <ScrollView
         horizontal
         style={styles.toolbarScroll}
@@ -114,6 +118,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexGrow: 0,
     paddingRight: 8,
+    zIndex: 1,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
   },
   toolbarScroll: { flex: 1 },
   toolbarContent: { padding: 8, gap: 8 },

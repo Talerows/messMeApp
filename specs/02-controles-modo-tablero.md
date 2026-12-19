@@ -1,6 +1,6 @@
 # SPEC 02 — Controles y modo de tablero completo
 
-> **Estado:** aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-19
 > **Objetivo:** Extraer todos los controles de la barra inferior a `src/BoardToolbar.tsx` con un contenedor transparente y añadir un modo temporal que oculte la barra y permita paneo y zoom sin interactuar con imágenes.
@@ -37,15 +37,15 @@ Esta spec no introduce estructuras persistentes ni cambia el modelo guardado del
 
 ## Criterios de aceptación
 
-- [ ] Todos los controles de la barra inferior, incluido el cambio de tema, se renderizan desde `BoardToolbar` y conservan sus acciones actuales.
-- [ ] El contenedor de `BoardToolbar` no pinta un fondo y los botones mantienen sus fondos y estilos actuales.
-- [ ] El botón fijo aparece en la esquina superior izquierda del área visible del tablero y sigue en esa posición al panear o hacer zoom.
-- [ ] Al activar el modo, desaparece toda la barra inferior, incluido el control de tema, y el botón fijo permanece visible.
-- [ ] Al activar el modo, la selección se limpia; tocar una imagen no la selecciona, y arrastrar sobre ella panea el tablero sin moverla ni redimensionarla.
-- [ ] En el modo de tablero completo, los gestos de zoom cambian la cámara incluso cuando empiezan sobre una imagen; en web, el paneo existente con botón derecho continúa disponible.
-- [ ] Al desactivar el modo, la barra inferior vuelve a aparecer y no se restaura ninguna selección.
+- [x] Todos los controles de la barra inferior, incluido el cambio de tema, se renderizan desde `BoardToolbar` y conservan sus acciones actuales.
+- [x] El contenedor de `BoardToolbar` no pinta un fondo y los botones mantienen sus fondos y estilos actuales.
+- [x] El botón fijo aparece en la esquina superior izquierda del área visible del tablero y sigue en esa posición al panear o hacer zoom.
+- [x] Al activar el modo, desaparece toda la barra inferior, incluido el control de tema, y el botón fijo permanece visible.
+- [x] Al activar el modo, la selección se limpia; tocar una imagen no la selecciona, y arrastrar sobre ella panea el tablero sin moverla ni redimensionarla.
+- [x] En el modo de tablero completo, los gestos de zoom cambian la cámara incluso cuando empiezan sobre una imagen; en web, el paneo existente con botón derecho continúa disponible.
+- [x] Al desactivar el modo, la barra inferior vuelve a aparecer y no se restaura ninguna selección.
 - [ ] Al abrir o recargar la aplicación, el modo comienza desactivado y no se escribe una preferencia nueva en el almacenamiento.
-- [ ] Con el modo desactivado, los gestos actuales de selección, movimiento, redimensionado, paneo y zoom siguen funcionando.
+- [x] Con el modo desactivado, los gestos actuales de selección, movimiento, redimensionado, paneo y zoom siguen funcionando.
 
 ## Decisiones tomadas y descartadas
 
