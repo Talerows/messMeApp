@@ -1,7 +1,7 @@
 import { Canvas, Circle, Group, Rect } from '@shopify/react-native-skia';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ViewInstance } from 'react-native';
 import { Gesture, GestureDetector, MouseButton } from 'react-native-gesture-handler';
 import {
@@ -15,6 +15,7 @@ import {
   toWorld,
   zoomAt,
 } from './geometry';
+import BoardToolbar from './BoardToolbar';
 import ImageNode from './ImageNode';
 import * as storage from './storage';
 import type { BoardImage, Camera, ThemeMode } from './types';
@@ -49,7 +50,7 @@ export default function Board(props: {
           canvas: '#1e1e1e',
           empty: '#888',
           error: '#ff8a80',
-          toolbar: '#2a2a2a',
+          toolbar: 'rgba(42, 42, 42, 0.60)',
           button: '#3a3a3a',
           label: '#fff',
         }
@@ -58,13 +59,14 @@ export default function Board(props: {
           canvas: '#ffffff',
           empty: '#777',
           error: '#b3261e',
-          toolbar: '#e7eaee',
+          toolbar: 'rgba(231, 234, 238, 0.60)',
           button: '#dfe3e8',
           label: '#202124',
         };
   const [images, setImages] = useState<BoardImage[]>([]);
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, scale: 1 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [boardOnly, setBoardOnly] = useState(false);
   const [allGray, setAllGray] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -80,8 +82,8 @@ export default function Board(props: {
   });
 
   // Los gestos leen siempre el estado más reciente desde esta referencia.
-  const latest = useRef({ images, camera, selectedId });
-  latest.current = { images, camera, selectedId };
+  const latest = useRef({ images, camera, selectedId, boardOnly });
+  latest.current = { images, camera, selectedId, boardOnly };
 
   // Abrir el tablero guardado.
   useEffect(() => {
@@ -152,7 +154,8 @@ export default function Board(props: {
       .mouseButton(MouseButton.LEFT)
       .onEnd((e, success) => {
         if (!success) return;
-        const { images, camera } = latest.current;
+        const { images, camera, boardOnly } = latest.current;
+        if (boardOnly) return;
         const hit = hitTest(images, toWorld(e, camera));
         if (hit) select(hit.id);
         else setSelectedId(null);
@@ -170,7 +173,11 @@ export default function Board(props: {
       .onStart(() => {
         const state = gestureState.current;
         if (state.pinching) return;
-        const { images, camera, selectedId } = latest.current;
+        const { images, camera, selectedId, boardOnly } = latest.current;
+        if (boardOnly) {
+          state.drag = { kind: 'camera', start: camera };
+          return;
+        }
         const p = toWorld(state.down, camera);
         const selected = images.find((i) => i.id === selectedId);
         const corner =
@@ -238,7 +245,7 @@ export default function Board(props: {
         gestureState.current.drag = null;
       });
 
-    // Dos dedos: sobre la imagen seleccionada la escala; fuera, hace zoom.
+    // Dos dedos: en modo tablero siempre hacen zoom; de otro modo escalan la imagen seleccionada.
     const pinch = Gesture.Pinch()
       .runOnJS(true)
       .onStart((e) => {
@@ -247,10 +254,12 @@ export default function Board(props: {
         state.drag = null;
         state.lastScale = 1;
         state.lastFocus = { x: e.focalX, y: e.focalY };
-        const { images, camera, selectedId } = latest.current;
+        const { images, camera, selectedId, boardOnly } = latest.current;
         const selected = images.find((i) => i.id === selectedId);
         state.pinchTarget =
-          selected && contains(selected, toWorld(state.lastFocus, camera)) ? selected.id : null;
+          !boardOnly && selected && contains(selected, toWorld(state.lastFocus, camera))
+            ? selected.id
+            : null;
       })
       .onUpdate((e) => {
         if (e.numberOfPointers < 2) return;
@@ -323,169 +332,130 @@ export default function Board(props: {
     storage.deleteImage(selected.key).catch((e) => setError(`No se pudo borrar: ${String(e)}`));
   };
 
+  const toggleBoardOnly = () => {
+    if (boardOnly) {
+      setBoardOnly(false);
+    } else {
+      setSelectedId(null);
+      setBoardOnly(true);
+    }
+  };
+
   return (
     <View style={[styles.root, { backgroundColor: palette.root }]}>
-      <GestureDetector gesture={gesture}>
-        <View
-          ref={canvasRef}
-          style={[styles.canvas, { backgroundColor: palette.canvas }]}
-          collapsable={false}
-          onLayout={(e) => {
-            size.current = e.nativeEvent.layout;
-          }}
-        >
-          <Canvas style={StyleSheet.absoluteFill}>
-            <Group
-              transform={[
-                { translateX: camera.x },
-                { translateY: camera.y },
-                { scale: camera.scale },
-              ]}
-            >
-              {images.map((item) => (
-                <ImageNode key={item.id} item={item} forceGray={allGray} />
-              ))}
-              {selected && (
-                <>
-                  <Rect
-                    x={selected.x - selected.width / 2}
-                    y={selected.y - selected.height / 2}
-                    width={selected.width}
-                    height={selected.height}
-                    color={ACCENT}
-                    style="stroke"
-                    strokeWidth={2 / camera.scale}
-                  />
-                  {corners(selected).map((c) => (
-                    <Circle
-                      key={`${c.sx},${c.sy}`}
-                      cx={c.x}
-                      cy={c.y}
-                      r={9 / camera.scale}
+      <View style={styles.boardArea}>
+        <GestureDetector gesture={gesture}>
+          <View
+            ref={canvasRef}
+            style={[styles.canvas, { backgroundColor: palette.canvas }]}
+            collapsable={false}
+            onLayout={(e) => {
+              size.current = e.nativeEvent.layout;
+            }}
+          >
+            <Canvas style={StyleSheet.absoluteFill}>
+              <Group
+                transform={[
+                  { translateX: camera.x },
+                  { translateY: camera.y },
+                  { scale: camera.scale },
+                ]}
+              >
+                {images.map((item) => (
+                  <ImageNode key={item.id} item={item} forceGray={allGray} />
+                ))}
+                {selected && (
+                  <>
+                    <Rect
+                      x={selected.x - selected.width / 2}
+                      y={selected.y - selected.height / 2}
+                      width={selected.width}
+                      height={selected.height}
                       color={ACCENT}
+                      style="stroke"
+                      strokeWidth={2 / camera.scale}
                     />
-                  ))}
-                </>
-              )}
-            </Group>
-          </Canvas>
-          {ready && images.length === 0 && (
-            <Text style={[styles.empty, { color: palette.empty }]}>Toca “Agregar” para poner tus referencias.</Text>
-          )}
-        </View>
-      </GestureDetector>
+                    {corners(selected).map((c) => (
+                      <Circle
+                        key={`${c.sx},${c.sy}`}
+                        cx={c.x}
+                        cy={c.y}
+                        r={9 / camera.scale}
+                        color={ACCENT}
+                      />
+                    ))}
+                  </>
+                )}
+              </Group>
+            </Canvas>
+            {ready && images.length === 0 && (
+              <Text style={[styles.empty, { color: palette.empty }]}>
+                Toca “Agregar” para poner tus referencias.
+              </Text>
+            )}
+          </View>
+        </GestureDetector>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={boardOnly ? 'Mostrar controles' : 'Usar solo el tablero'}
+          accessibilityState={{ selected: boardOnly }}
+          onPress={toggleBoardOnly}
+          style={[styles.boardModeButton, { backgroundColor: palette.button }]}
+        >
+          <Text style={{ color: palette.label }}>
+            {boardOnly ? 'Mostrar controles' : 'Solo tablero'}
+          </Text>
+        </Pressable>
+        {!boardOnly && (
+            <BoardToolbar
+              palette={palette}
+              canAddImages={ready}
+              onAddImages={addImages}
+              onCenter={() => setCamera(fitAll(images, size.current.width, size.current.height))}
+              allGray={allGray}
+              onToggleAllGray={() => setAllGray((v) => !v)}
+              selected={selected}
+              onToggleFlipX={() => {
+                if (selected) replace({ ...selected, flipX: !selected.flipX });
+              }}
+              onToggleFlipY={() => {
+                if (selected) replace({ ...selected, flipY: !selected.flipY });
+              }}
+              onToggleSelectedGray={() => {
+                if (selected) replace({ ...selected, gray: !selected.gray });
+              }}
+              onRemoveSelected={remove}
+              theme={theme}
+              onToggleTheme={onToggleTheme}
+            />
+        )}
+      </View>
 
       {error !== '' && <Text style={[styles.error, { color: palette.error }]}>{error}</Text>}
-
-      <View style={[styles.toolbar, { backgroundColor: palette.toolbar }]}>
-        <ScrollView
-          horizontal
-          style={styles.toolbarScroll}
-          contentContainerStyle={styles.toolbarContent}
-        >
-          <Button label="＋ Agregar" onPress={addImages} disabled={!ready} palette={palette} />
-          <Button
-            label="Centrar"
-            onPress={() => setCamera(fitAll(images, size.current.width, size.current.height))}
-            palette={palette}
-          />
-          <Button
-            label="Todo en grises"
-            active={allGray}
-            onPress={() => setAllGray((v) => !v)}
-            palette={palette}
-          />
-          {selected && (
-            <>
-              <Button
-                label="Espejo ↔"
-                active={selected.flipX}
-                onPress={() => replace({ ...selected, flipX: !selected.flipX })}
-                palette={palette}
-              />
-              <Button
-                label="Espejo ↕"
-                active={selected.flipY}
-                onPress={() => replace({ ...selected, flipY: !selected.flipY })}
-                palette={palette}
-              />
-              <Button
-                label="Grises"
-                active={selected.gray}
-                onPress={() => replace({ ...selected, gray: !selected.gray })}
-                palette={palette}
-              />
-              <Button label="Borrar" onPress={remove} palette={palette} />
-            </>
-          )}
-        </ScrollView>
-        <View style={styles.themeControl}>
-          <Text style={[styles.themeLabel, { color: palette.label }]}>Oscuro</Text>
-          <Switch
-            value={theme === 'dark'}
-            onValueChange={onToggleTheme}
-            trackColor={{
-              false: '#d0d4d8',
-              true: '#2563a8',
-            }}
-            thumbColor="#fff"
-          />
-        </View>
-      </View>
     </View>
-  );
-}
-
-function Button(props: {
-  label: string;
-  onPress: () => void;
-  active?: boolean;
-  disabled?: boolean;
-  palette: {
-    button: string;
-    label: string;
-  };
-}) {
-  return (
-    <Pressable
-      onPress={props.onPress}
-      disabled={props.disabled}
-      style={[
-        styles.button,
-        { backgroundColor: props.palette.button },
-        props.active && styles.active,
-        props.disabled && styles.disabled,
-      ]}
-    >
-      <Text style={[styles.label, { color: props.palette.label }]}>{props.label}</Text>
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#1e1e1e' },
+  boardArea: { flex: 1, position: 'relative' },
   canvas: { flex: 1, overflow: 'hidden' },
   empty: { color: '#888', textAlign: 'center', marginTop: 80 },
   error: { color: '#ff8a80', padding: 8 },
-  toolbar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flexGrow: 0,
-    paddingRight: 8,
-    backgroundColor: '#2a2a2a',
+  boardModeButton: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    zIndex: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
   },
-  toolbarScroll: { flex: 1 },
-  toolbarContent: { padding: 8, gap: 8 },
-  button: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: '#3a3a3a' },
-  active: { backgroundColor: '#2563a8' },
-  disabled: { opacity: 0.4 },
-  label: { color: '#fff' },
-  themeControl: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  themeLabel: {
-    fontSize: 14,
+  toolbarOverlay: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 1,
   },
 });
