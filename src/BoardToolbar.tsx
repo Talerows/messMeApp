@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { BoardImage, ThemeMode } from './types';
+import { SquarePlus,Shrink,PaintbrushVertical } from 'lucide-react';
 
 type ToolbarPalette = {
   button: string;
@@ -37,13 +38,17 @@ export default function BoardToolbar(props: BoardToolbarProps) {
         contentContainerStyle={styles.toolbarContent}
       >
         <Button
-          label="＋ Agregar"
+          icon={<SquarePlus size={22} color={palette.label} style={{ marginRight: 4 }}/>}
+          label="Agregar"
           onPress={props.onAddImages}
           disabled={!props.canAddImages}
           palette={palette}
         />
-        <Button label="Centrar" onPress={props.onCenter} palette={palette} />
+        <Button 
+          icon={<Shrink size={22} color={palette.label} style={{ marginRight: 4 }}/>}
+          label="Centrar" onPress={props.onCenter} palette={palette} />
         <Button
+          icon={<PaintbrushVertical size={22} color={palette.label} style={{ marginRight: 4 }} />}
           label="Todo en grises"
           active={props.allGray}
           onPress={props.onToggleAllGray}
@@ -90,6 +95,7 @@ export default function BoardToolbar(props: BoardToolbarProps) {
 }
 
 function Button(props: {
+  icon?: React.ReactNode;
   label: string;
   onPress: () => void;
   active?: boolean;
@@ -107,6 +113,7 @@ function Button(props: {
         props.disabled && styles.disabled,
       ]}
     >
+       {props.icon && ( props.icon )}
       <Text style={[styles.label, { color: props.palette.label }]}>{props.label}</Text>
     </Pressable>
   );
@@ -126,7 +133,14 @@ const styles = StyleSheet.create({
   },
   toolbarScroll: { flex: 1 },
   toolbarContent: { padding: 8, gap: 8 },
-  button: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 8, backgroundColor: '#3a3a3a' },
+  button: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    backgroundColor: '#3a3a3a',
+    flexDirection: 'row',
+    alignItems: 'center'
+  },
   active: { backgroundColor: '#2563a8' },
   disabled: { opacity: 0.4 },
   label: { color: '#fff' },
@@ -137,5 +151,5 @@ const styles = StyleSheet.create({
   },
   themeLabel: {
     fontSize: 14,
-  },
+  }
 });
