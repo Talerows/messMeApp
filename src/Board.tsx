@@ -41,8 +41,10 @@ type GestureState = {
 export default function Board(props: {
   theme: ThemeMode;
   onToggleTheme: () => void;
+  boardId: string;
+  onReturnToSelector: () => void;
 }) {
-  const { theme, onToggleTheme } = props;
+  const { theme, onToggleTheme, boardId } = props;
   const palette =
     theme === 'dark'
       ? {
@@ -88,8 +90,12 @@ export default function Board(props: {
   // Abrir el tablero guardado.
   useEffect(() => {
     (async () => {
+      setReady(false);
+      setImages([]);
+      setCamera({ x: 0, y: 0, scale: 1 });
+      setSelectedId(null);
       try {
-        const saved = await storage.loadBoard();
+        const saved = await storage.loadBoardById(boardId);
         if (saved) {
           const loaded = await Promise.all(
             saved.images.map(async (i) => ({ ...i, uri: await storage.resolveUri(i.key) })),
@@ -103,18 +109,22 @@ export default function Board(props: {
         setError(`No se pudo abrir el tablero: ${String(e)}`);
       }
     })();
-  }, []);
+  }, [boardId]);
 
   // Guardado automático.
   useEffect(() => {
     if (!ready) return;
     const timer = setTimeout(() => {
       storage
-        .saveBoard({ images: images.map(({ uri, ...rest }) => rest), camera })
+        .saveBoardById(
+          boardId,
+          { images: images.map(({ uri, ...rest }) => rest), camera },
+          true,
+        )
         .catch((e) => setError(`No se pudo guardar: ${String(e)}`));
     }, 400);
     return () => clearTimeout(timer);
-  }, [images, camera, ready]);
+  }, [images, camera, ready, boardId]);
 
   // Web: zoom con la rueda del mouse.
   useEffect(() => {
