@@ -5,6 +5,8 @@ import type { ThemeMode } from './types';
 export default function SkiaRoot(props: {
   theme: ThemeMode;
   onToggleTheme: () => void;
+  boardId: string;
+  onReturnToSelector: () => void;
 }) {
   return <Board {...props} />;
 }

@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { BoardImage, ThemeMode } from './types';
-import { SquarePlus,Shrink,PaintbrushVertical } from 'lucide-react';
+import { SquarePlus, Shrink, PaintbrushVertical, ArrowLeft } from 'lucide-react';
 
 type ToolbarPalette = {
   button: string;
@@ -22,6 +22,7 @@ type BoardToolbarProps = {
   onRemoveSelected: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
+  onReturnToSelector: () => void;
 };
 
 export default function BoardToolbar(props: BoardToolbarProps) {
@@ -79,6 +80,12 @@ export default function BoardToolbar(props: BoardToolbarProps) {
         )}
       </ScrollView>
       <View style={styles.themeControl}>
+        <Button
+          icon={<ArrowLeft size={20} color={palette.label} style={{ marginRight: 4 }} />}
+          label="Tableros"
+          onPress={props.onReturnToSelector}
+          palette={palette}
+        />
         <Text style={[styles.themeLabel, { color: palette.label }]}>Oscuro</Text>
         <Switch
           value={props.theme === 'dark'}
