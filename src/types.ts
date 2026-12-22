@@ -27,3 +27,15 @@ export type SavedBoard = {
   images: Omit<BoardImage, 'uri'>[];
   camera: Camera;
 };
+
+export type BoardRecord = {
+  id: string;
+  name: string;
+  createdAt: number;
+  modifiedAt: number;
+  board: SavedBoard;
+};
+
+export type BoardCollection = {
+  boards: BoardRecord[];
+};
