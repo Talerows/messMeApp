@@ -71,9 +71,11 @@ export default function Board(props: {
   const [boardOnly, setBoardOnly] = useState(false);
   const [allGray, setAllGray] = useState(false);
   const [ready, setReady] = useState(false);
+  const [contentDirty, setContentDirty] = useState(false);
   const [error, setError] = useState('');
   const size = useRef({ width: 0, height: 0 });
   const canvasRef = useRef<ViewInstance | null>(null);
+  const suppressContentSave = useRef(false);
   const gestureState = useRef<GestureState>({
     down: { x: 0, y: 0 },
     drag: null,
@@ -90,6 +92,7 @@ export default function Board(props: {
   // Abrir el tablero guardado.
   useEffect(() => {
     (async () => {
+      suppressContentSave.current = true;
       setReady(false);
       setImages([]);
       setCamera({ x: 0, y: 0, scale: 1 });
@@ -111,9 +114,14 @@ export default function Board(props: {
     })();
   }, [boardId]);
 
-  // Guardado automático.
+  // Guardado automático del contenido.
   useEffect(() => {
     if (!ready) return;
+    if (suppressContentSave.current) {
+      suppressContentSave.current = false;
+      return;
+    }
+    setContentDirty(true);
     const timer = setTimeout(() => {
       storage
         .saveBoardById(
@@ -121,10 +129,26 @@ export default function Board(props: {
           { images: images.map(({ uri, ...rest }) => rest), camera },
           true,
         )
+        .then(() => setContentDirty(false))
         .catch((e) => setError(`No se pudo guardar: ${String(e)}`));
     }, 400);
     return () => clearTimeout(timer);
-  }, [images, camera, ready, boardId]);
+  }, [images, ready, boardId]);
+
+  // Guardar cámara no cuenta como modificación del contenido.
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => {
+      storage
+        .saveBoardById(
+          boardId,
+          { images: images.map(({ uri, ...rest }) => rest), camera },
+          false,
+        )
+        .catch((e) => setError(`No se pudo guardar: ${String(e)}`));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [camera, ready, boardId]);
 
   // Web: zoom con la rueda del mouse.
   useEffect(() => {
@@ -351,6 +375,21 @@ export default function Board(props: {
     }
   };
 
+  const returnToSelector = async () => {
+    setError('');
+    try {
+      await storage.saveBoardById(
+        boardId,
+        { images: images.map(({ uri, ...rest }) => rest), camera },
+        contentDirty,
+      );
+      setContentDirty(false);
+      props.onReturnToSelector();
+    } catch (e) {
+      setError(`No se pudo guardar antes de salir: ${String(e)}`);
+    }
+  };
+
   return (
     <View style={[styles.root, { backgroundColor: palette.root }]}>
       <View style={styles.boardArea}>
@@ -437,6 +476,7 @@ export default function Board(props: {
               onRemoveSelected={remove}
               theme={theme}
               onToggleTheme={onToggleTheme}
+              onReturnToSelector={returnToSelector}
             />
         )}
       </View>
