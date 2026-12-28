@@ -107,7 +107,10 @@ export default function Board(props: {
               uri: await storage.resolveUri(i.key),
             })),
           );
-          setImages(loaded);
+          setImages([
+            ...loaded.filter((i) => !i.alwaysOnTop),
+            ...loaded.filter((i) => i.alwaysOnTop),
+          ]);
           setCamera(saved.camera);
         }
         setReady(true);
@@ -179,10 +182,32 @@ export default function Board(props: {
 
   const select = (id: string) => {
     setSelectedId(id);
-    // La imagen seleccionada pasa al frente.
     setImages((list) => {
       const item = list.find((i) => i.id === id);
-      return item ? [...list.filter((i) => i.id !== id), item] : list;
+      if (!item) return list;
+
+      const normals = list.filter((i) => i.id !== id && !i.alwaysOnTop);
+      const pinned = list.filter((i) => i.id !== id && i.alwaysOnTop);
+      return item.alwaysOnTop
+        ? [...normals, ...pinned, item]
+        : [...normals, item, ...pinned];
+    });
+  };
+
+  const toggleAlwaysOnTop = () => {
+    if (!selected) return;
+    setImages((list) => {
+      const toggled = list.map((i) =>
+        i.id === selected.id ? { ...i, alwaysOnTop: !i.alwaysOnTop } : i,
+      );
+      const item = toggled.find((i) => i.id === selected.id);
+      if (!item) return list;
+
+      const normals = toggled.filter((i) => i.id !== selected.id && !i.alwaysOnTop);
+      const pinned = toggled.filter((i) => i.id !== selected.id && i.alwaysOnTop);
+      return item.alwaysOnTop
+        ? [...normals, ...pinned, item]
+        : [...normals, item, ...pinned];
     });
   };
 
@@ -356,7 +381,11 @@ export default function Board(props: {
           alwaysOnTop: false,
         });
       }
-      setImages((list) => [...list, ...added]);
+      setImages((list) => [
+        ...list.filter((i) => !i.alwaysOnTop),
+        ...added,
+        ...list.filter((i) => i.alwaysOnTop),
+      ]);
     } catch (e) {
       setError(`No se pudo agregar la imagen: ${String(e)}`);
     }
@@ -465,7 +494,15 @@ export default function Board(props: {
               palette={palette}
               canAddImages={ready}
               onAddImages={addImages}
-              onCenter={() => setCamera(fitAll(images, size.current.width, size.current.height))}
+              onCenter={() =>
+                setCamera(
+                  fitAll(
+                    selected ? [selected] : images,
+                    size.current.width,
+                    size.current.height,
+                  ),
+                )
+              }
               allGray={allGray}
               onToggleAllGray={() => setAllGray((v) => !v)}
               selected={selected}
