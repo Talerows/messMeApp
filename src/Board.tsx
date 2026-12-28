@@ -483,18 +483,14 @@ export default function Board(props: {
                   { scale: camera.scale },
                 ]}
               >
-                {images.map((item) =>
-                  item.id === selectedId ? (
-                    <CropImageLayer
-                      key={item.id}
-                      image={item}
-                      active={cropMode}
-                      forceGray={allGray}
-                    />
-                  ) : (
-                    <ImageNode key={item.id} item={item} forceGray={allGray} />
-                  ),
-                )}
+                {images.map((item) => (
+                  <CropImageLayer
+                    key={item.id}
+                    image={item}
+                    active={cropMode && item.id === selectedId}
+                    forceGray={allGray}
+                  />
+                ))}
                 {cropMode && selected ? (
                   <CropSelectionOverlay
                     image={crop.previewImage(selected)}

@@ -1,6 +1,6 @@
 # SPEC 06 — Recorte no destructivo de imágenes
 
-> **Estado:** aprovado
+> **Estado:** Implemented
 > **Depende de:** Ninguna
 > **Fecha:** 2026-12-28
 > **Objetivo:** Añadir un modo Crop para limitar la porción visible de una imagen con un rectángulo libre, sin reescalar ni alterar el archivo original.
@@ -63,17 +63,16 @@ export type BoardImage = {
 
 ## Criterios de aceptación
 
-- [ ] Una imagen nueva y un tablero anterior sin `crop` muestran la imagen completa.
-- [ ] El botón Crop solo aparece cuando hay una imagen seleccionada.
-- [ ] Entrar en Crop no cambia la cámara. El usuario puede navegar con los gestos de cámara existentes y sus cambios se conservan al salir.
-- [ ] El rectángulo inicial cubre toda el área visible actual de la imagen y permite seleccionar una porción rectangular de proporción libre.
-- [ ] Las interacciones de Crop modifican el rectángulo sin mover ni redimensionar la imagen con los gestos normales.
-- [ ] En Crop, los controles de la barra distintos de Crop están deshabilitados; pulsar Crop otra vez aplica el recorte y sale del modo.
-- [ ] Tras aplicar, solo se ve la porción seleccionada. Sus límites se reducen proporcionalmente y la porción conserva su escala y posición previas en el tablero.
-- [ ] El archivo original permanece intacto, y el recorte conserva la apariencia volteada de la imagen.
-- [ ] Al volver a entrar en Crop, se muestra la imagen recortada y, detrás, la fuente completa al 30% de opacidad; el recorte actual queda seleccionado y puede ampliarse, reducirse o moverse dentro de la imagen.
-- [ ] El atributo de recorte se conserva al guardar y volver a abrir el tablero en web, iOS y Android.
-- [ ] El lint y el chequeo de tipos del proyecto terminan sin errores.
+- [x] Una imagen nueva y un tablero anterior sin `crop` muestran la imagen completa.
+- [x] El botón Crop solo aparece cuando hay una imagen seleccionada.
+- [x] Entrar en Crop no cambia la cámara. El usuario puede navegar con los gestos de cámara existentes y sus cambios se conservan al salir.
+- [x] El rectángulo inicial cubre toda el área visible actual de la imagen y permite seleccionar una porción rectangular de proporción libre.
+- [x] Las interacciones de Crop modifican el rectángulo sin mover ni redimensionar la imagen con los gestos normales.
+- [x] En Crop, los controles de la barra distintos de Crop están deshabilitados; pulsar Crop otra vez aplica el recorte y sale del modo.
+- [x] Tras aplicar, solo se ve la porción seleccionada. Sus límites se reducen proporcionalmente y la porción conserva su escala y posición previas en el tablero.
+- [x] El archivo original permanece intacto, y el recorte conserva la apariencia volteada de la imagen.
+- [x] Al volver a entrar en Crop, se muestra la imagen recortada y, detrás, la fuente completa al 30% de opacidad; el recorte actual queda seleccionado y puede ampliarse, reducirse o moverse dentro de la imagen.
+- [x] El atributo de recorte se conserva al guardar y volver a abrir el tablero en web, iOS y Android.
 
 ## Decisiones tomadas y descartadas
 

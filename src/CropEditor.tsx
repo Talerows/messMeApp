@@ -1,5 +1,5 @@
 import { Circle, Rect } from '@shopify/react-native-skia';
-import { useCallback, useRef, useState } from 'react';
+import { memo, useCallback, useRef, useState } from 'react';
 import ImageNode from './ImageNode';
 import type { BoardImage, ImageCrop } from './types';
 
@@ -181,7 +181,7 @@ export function useCropEditor() {
   };
 }
 
-export function CropImageLayer(props: {
+export const CropImageLayer = memo(function CropImageLayer(props: {
   image: BoardImage;
   active: boolean;
   forceGray: boolean;
@@ -191,15 +191,16 @@ export function CropImageLayer(props: {
     <>
       {active && image.crop && (
         <ImageNode
+          key="crop-preview"
           item={cropPreviewImage(image)}
           forceGray={forceGray}
           opacity={0.3}
         />
       )}
-      <ImageNode item={image} forceGray={forceGray} />
+      <ImageNode key="board-image" item={image} forceGray={forceGray} />
     </>
   );
-}
+});
 
 export function CropSelectionOverlay(props: {
   image: BoardImage;
