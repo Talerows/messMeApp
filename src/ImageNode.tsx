@@ -12,7 +12,15 @@ const GRAY = [
 
 const FULL_CROP = { x: 0, y: 0, width: 1, height: 1 };
 
-function ImageNode({ item, forceGray }: { item: BoardImage; forceGray: boolean }) {
+function ImageNode({
+  item,
+  forceGray,
+  opacity = 1,
+}: {
+  item: BoardImage;
+  forceGray: boolean;
+  opacity?: number;
+}) {
   const image = useImage(item.uri);
   if (!image) return null;
   const { x, y, width, height, flipX, flipY } = item;
@@ -21,6 +29,7 @@ function ImageNode({ item, forceGray }: { item: BoardImage; forceGray: boolean }
   const sourceHeight = height / crop.height;
   return (
     <Group
+      opacity={opacity}
       transform={[
         { translateX: x },
         { translateY: y },
