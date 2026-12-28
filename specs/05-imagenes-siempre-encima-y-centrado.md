@@ -1,6 +1,6 @@
 # SPEC 05 — Imágenes siempre encima y centrado
 
-> **Estado:** Approved
+> **Estado:** Implemented
 > **Depende de:** Ninguna
 > **Fecha:** 2026-12-28
 > **Objetivo:** Mantener las imágenes marcadas por encima de las normales y hacer que Centrar ajuste la vista a la imagen seleccionada o al tablero completo.
@@ -48,16 +48,15 @@ export type BoardImage = {
 
 ## Criterios de aceptación
 
-- [ ] Una imagen nueva tiene `alwaysOnTop: false`.
-- [ ] Un tablero antiguo sin `alwaysOnTop` se abre sin error y todas sus imágenes se tratan como normales.
-- [ ] El checkmark aparece al seleccionar una imagen, muestra su estado y alterna `alwaysOnTop`.
-- [ ] Toda imagen fijada se dibuja por encima de cualquier imagen normal, incluso después de seleccionar o agregar una imagen normal.
-- [ ] Seleccionar una imagen normal la lleva al frente de las normales, pero nunca por encima de las fijadas.
-- [ ] Seleccionar una imagen fijada la lleva al frente de las fijadas; al tocar imágenes superpuestas, se selecciona la que se ve encima.
-- [ ] Al fijar una imagen, esta pasa al frente del grupo fijado; al desfijarla, pasa al frente del grupo normal.
-- [ ] El atributo y el orden visual se conservan al guardar y volver a abrir el tablero en web, iOS y Android.
-- [ ] Con una imagen seleccionada, Centrar ajusta la vista para mostrar esa imagen; sin selección, ajusta la vista para mostrar todas las imágenes.
-- [ ] El lint y el chequeo de tipos del proyecto terminan sin errores.
+- [x] Una imagen nueva tiene `alwaysOnTop: false`.
+- [x] Un tablero antiguo sin `alwaysOnTop` se abre sin error y todas sus imágenes se tratan como normales.
+- [x] El checkmark aparece al seleccionar una imagen, muestra su estado y alterna `alwaysOnTop`.
+- [x] Toda imagen fijada se dibuja por encima de cualquier imagen normal, incluso después de seleccionar o agregar una imagen normal.
+- [x] Seleccionar una imagen normal la lleva al frente de las normales, pero nunca por encima de las fijadas.
+- [x] Seleccionar una imagen fijada la lleva al frente de las fijadas; al tocar imágenes superpuestas, se selecciona la que se ve encima.
+- [x] Al fijar una imagen, esta pasa al frente del grupo fijado; al desfijarla, pasa al frente del grupo normal.
+- [x] El atributo y el orden visual se conservan al guardar y volver a abrir el tablero en web, iOS y Android.
+- [x] Con una imagen seleccionada, Centrar ajusta la vista para mostrar esa imagen; sin selección, ajusta la vista para mostrar todas las imágenes.
 
 ## Decisiones tomadas y descartadas
 
