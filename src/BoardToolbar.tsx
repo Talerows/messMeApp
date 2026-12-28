@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { BoardImage, ThemeMode } from './types';
-import { SquarePlus, Shrink, PaintbrushVertical, ArrowLeft, LayersArrowUp } from 'lucide-react';
+import { SquarePlus, Shrink, PaintbrushVertical, ArrowLeft, LayersArrowUp, Crop } from 'lucide-react';
 
 type ToolbarPalette = {
   button: string;
@@ -21,6 +21,8 @@ type BoardToolbarProps = {
   onToggleSelectedGray: () => void;
   onToggleAlwaysOnTop: () => void;
   onRemoveSelected: () => void;
+  cropMode: boolean;
+  onToggleCrop: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
   onReturnToSelector: () => void;
@@ -43,37 +45,52 @@ export default function BoardToolbar(props: BoardToolbarProps) {
           icon={<SquarePlus size={22} color={palette.label} style={{ marginRight: 4 }}/>}
           label="Agregar"
           onPress={props.onAddImages}
-          disabled={!props.canAddImages}
+          disabled={!props.canAddImages || props.cropMode}
           palette={palette}
         />
         <Button 
           icon={<Shrink size={22} color={palette.label} style={{ marginRight: 4 }}/>}
-          label="Centrar" onPress={props.onCenter} palette={palette} />
+          label="Centrar"
+          onPress={props.onCenter}
+          disabled={props.cropMode}
+          palette={palette}
+        />
         <Button
           icon={<PaintbrushVertical size={22} color={palette.label} style={{ marginRight: 4 }} />}
           label="Todo en grises"
           active={props.allGray}
           onPress={props.onToggleAllGray}
+          disabled={props.cropMode}
           palette={palette}
         />
         {selected && (
           <>
             <Button
+              icon={<Crop size={22} color={palette.label} style={{ marginRight: 4 }} />}
+              label="Recortar"
+              active={props.cropMode}
+              onPress={props.onToggleCrop}
+              palette={palette}
+            />
+            <Button
               label="Espejo ↔"
               active={selected.flipX}
               onPress={props.onToggleFlipX}
+              disabled={props.cropMode}
               palette={palette}
             />
             <Button
               label="Espejo ↕"
               active={selected.flipY}
               onPress={props.onToggleFlipY}
+              disabled={props.cropMode}
               palette={palette}
             />
             <Button
               label="Grises"
               active={selected.gray}
               onPress={props.onToggleSelectedGray}
+              disabled={props.cropMode}
               palette={palette}
             />
             <Button
@@ -81,9 +98,15 @@ export default function BoardToolbar(props: BoardToolbarProps) {
               label="Siempre encima"
               active={selected.alwaysOnTop}
               onPress={props.onToggleAlwaysOnTop}
+              disabled={props.cropMode}
               palette={palette}
             />
-            <Button label="Borrar" onPress={props.onRemoveSelected} palette={palette} />
+            <Button
+              label="Borrar"
+              onPress={props.onRemoveSelected}
+              disabled={props.cropMode}
+              palette={palette}
+            />
           </>
         )}
       </ScrollView>
@@ -92,12 +115,14 @@ export default function BoardToolbar(props: BoardToolbarProps) {
           icon={<ArrowLeft size={20} color={palette.label} style={{ marginRight: 4 }} />}
           label="Tableros"
           onPress={props.onReturnToSelector}
+          disabled={props.cropMode}
           palette={palette}
         />
         <Text style={[styles.themeLabel, { color: palette.label }]}>Oscuro</Text>
         <Switch
           value={props.theme === 'dark'}
           onValueChange={props.onToggleTheme}
+          disabled={props.cropMode}
           trackColor={{
             false: '#d0d4d8',
             true: '#2563a8',

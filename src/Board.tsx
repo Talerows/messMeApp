@@ -16,8 +16,10 @@ import {
   zoomAt,
 } from './geometry';
 import BoardToolbar from './BoardToolbar';
+import { CropImageLayer, CropSelectionOverlay, useCropEditor } from './CropEditor';
 import ImageNode from './ImageNode';
 import * as storage from './storage';
+import type { CropDrag } from './CropEditor';
 import type { BoardImage, Camera, ThemeMode } from './types';
 
 const ACCENT = '#4da3ff';
@@ -25,7 +27,8 @@ const ACCENT = '#4da3ff';
 type Drag =
   | { kind: 'camera'; start: Camera }
   | { kind: 'move'; start: BoardImage }
-  | { kind: 'resize'; start: BoardImage; sx: number; sy: number };
+  | { kind: 'resize'; start: BoardImage; sx: number; sy: number }
+  | CropDrag;
 
 type Point = { x: number; y: number };
 
@@ -68,6 +71,8 @@ export default function Board(props: {
   const [images, setImages] = useState<BoardImage[]>([]);
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, scale: 1 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const crop = useCropEditor();
+  const cropMode = crop.active;
   const [boardOnly, setBoardOnly] = useState(false);
   const [allGray, setAllGray] = useState(false);
   const [ready, setReady] = useState(false);
@@ -86,8 +91,8 @@ export default function Board(props: {
   });
 
   // Los gestos leen siempre el estado más reciente desde esta referencia.
-  const latest = useRef({ images, camera, selectedId, boardOnly });
-  latest.current = { images, camera, selectedId, boardOnly };
+  const latest = useRef({ images, camera, selectedId, boardOnly, cropMode });
+  latest.current = { images, camera, selectedId, boardOnly, cropMode };
 
   // Abrir el tablero guardado.
   useEffect(() => {
@@ -97,6 +102,7 @@ export default function Board(props: {
       setImages([]);
       setCamera({ x: 0, y: 0, scale: 1 });
       setSelectedId(null);
+      crop.reset();
       try {
         const saved = await storage.loadBoardById(boardId);
         if (saved) {
@@ -119,7 +125,7 @@ export default function Board(props: {
         setError(`No se pudo abrir el tablero: ${String(e)}`);
       }
     })();
-  }, [boardId]);
+  }, [boardId, crop.reset]);
 
   // Guardado automático del contenido.
   useEffect(() => {
@@ -217,8 +223,8 @@ export default function Board(props: {
       .mouseButton(MouseButton.LEFT)
       .onEnd((e, success) => {
         if (!success) return;
-        const { images, camera, boardOnly } = latest.current;
-        if (boardOnly) return;
+        const { images, camera, boardOnly, cropMode } = latest.current;
+        if (boardOnly || cropMode) return;
         const hit = hitTest(images, toWorld(e, camera));
         if (hit) select(hit.id);
         else setSelectedId(null);
@@ -236,13 +242,22 @@ export default function Board(props: {
       .onStart(() => {
         const state = gestureState.current;
         if (state.pinching) return;
-        const { images, camera, selectedId, boardOnly } = latest.current;
+        const { images, camera, selectedId, boardOnly, cropMode } = latest.current;
         if (boardOnly) {
           state.drag = { kind: 'camera', start: camera };
           return;
         }
         const p = toWorld(state.down, camera);
         const selected = images.find((i) => i.id === selectedId);
+        if (cropMode && selected) {
+          const cropDrag = crop.startDrag(selected, p, camera.scale);
+          if (cropDrag) {
+            state.drag = cropDrag;
+            return;
+          }
+          state.drag = { kind: 'camera', start: camera };
+          return;
+        }
         const corner =
           selected &&
           corners(selected).find((c) => Math.hypot(c.x - p.x, c.y - p.y) <= 24 / camera.scale);
@@ -267,6 +282,16 @@ export default function Board(props: {
         const dy = e.translationY;
         if (drag.kind === 'camera') {
           setCamera({ ...drag.start, x: drag.start.x + dx, y: drag.start.y + dy });
+        } else if (drag.kind === 'crop-move' || drag.kind === 'crop-resize') {
+          const selected = latest.current.images.find(
+            (image) => image.id === latest.current.selectedId,
+          );
+          if (!selected) return;
+          crop.updateDrag(
+            selected,
+            drag,
+            toWorld({ x: state.down.x + dx, y: state.down.y + dy }, camera),
+          );
         } else if (drag.kind === 'move') {
           const moved = {
             ...drag.start,
@@ -308,7 +333,7 @@ export default function Board(props: {
         gestureState.current.drag = null;
       });
 
-    // Dos dedos: en modo tablero siempre hacen zoom; de otro modo escalan la imagen seleccionada.
+    // En modo Crop o tablero, los dos dedos controlan la cámara.
     const pinch = Gesture.Pinch()
       .runOnJS(true)
       .onStart((e) => {
@@ -317,10 +342,13 @@ export default function Board(props: {
         state.drag = null;
         state.lastScale = 1;
         state.lastFocus = { x: e.focalX, y: e.focalY };
-        const { images, camera, selectedId, boardOnly } = latest.current;
+        const { images, camera, selectedId, boardOnly, cropMode } = latest.current;
         const selected = images.find((i) => i.id === selectedId);
         state.pinchTarget =
-          !boardOnly && selected && contains(selected, toWorld(state.lastFocus, camera))
+          !boardOnly &&
+          !cropMode &&
+          selected &&
+          contains(selected, toWorld(state.lastFocus, camera))
             ? selected.id
             : null;
       })
@@ -395,12 +423,23 @@ export default function Board(props: {
 
   const remove = () => {
     if (!selected) return;
+    if (cropMode) return;
     setImages((list) => list.filter((i) => i.id !== selected.id));
     setSelectedId(null);
     storage.deleteImage(selected.key).catch((e) => setError(`No se pudo borrar: ${String(e)}`));
   };
 
+  const toggleCrop = () => {
+    if (!selected) return;
+    if (cropMode) {
+      replace(crop.apply(selected));
+    } else {
+      crop.enter(selected);
+    }
+  };
+
   const toggleBoardOnly = () => {
+    if (cropMode) return;
     if (boardOnly) {
       setBoardOnly(false);
     } else {
@@ -445,9 +484,20 @@ export default function Board(props: {
                 ]}
               >
                 {images.map((item) => (
-                  <ImageNode key={item.id} item={item} forceGray={allGray} />
+                  <CropImageLayer
+                    key={item.id}
+                    image={item}
+                    active={cropMode && item.id === selectedId}
+                    forceGray={allGray}
+                  />
                 ))}
-                {selected && (
+                {cropMode && selected ? (
+                  <CropSelectionOverlay
+                    image={crop.previewImage(selected)}
+                    selection={crop.selection}
+                    cameraScale={camera.scale}
+                  />
+                ) : selected ? (
                   <>
                     <Rect
                       x={selected.x - selected.width / 2}
@@ -468,7 +518,7 @@ export default function Board(props: {
                       />
                     ))}
                   </>
-                )}
+                ) : null}
               </Group>
             </Canvas>
             {ready && images.length === 0 && (
@@ -483,6 +533,7 @@ export default function Board(props: {
           accessibilityLabel={boardOnly ? 'Mostrar controles' : 'Usar solo el tablero'}
           accessibilityState={{ selected: boardOnly }}
           onPress={toggleBoardOnly}
+          disabled={cropMode}
           style={[styles.boardModeButton, { backgroundColor: palette.button }]}
         >
           <Text style={{ color: palette.label }}>
@@ -517,6 +568,8 @@ export default function Board(props: {
               }}
               onToggleAlwaysOnTop={toggleAlwaysOnTop}
               onRemoveSelected={remove}
+              cropMode={cropMode}
+              onToggleCrop={toggleCrop}
               theme={theme}
               onToggleTheme={onToggleTheme}
               onReturnToSelector={returnToSelector}

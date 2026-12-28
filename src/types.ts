@@ -1,3 +1,10 @@
+export type ImageCrop = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
 export type BoardImage = {
   id: string;
   /** Nombre de la copia guardada por la app. */
@@ -13,6 +20,8 @@ export type BoardImage = {
   flipY: boolean;
   gray: boolean;
   alwaysOnTop: boolean;
+  /** Región visible normalizada respecto a la imagen fuente original. */
+  crop?: ImageCrop;
 };
 
 /** pantalla = lienzo * scale + (x, y) */
