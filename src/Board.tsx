@@ -494,15 +494,7 @@ export default function Board(props: {
               palette={palette}
               canAddImages={ready}
               onAddImages={addImages}
-              onCenter={() =>
-                setCamera(
-                  fitAll(
-                    selected ? [selected] : images,
-                    size.current.width,
-                    size.current.height,
-                  ),
-                )
-              }
+              onCenter={() => setCamera(fitAll(images, size.current.width, size.current.height))}
               allGray={allGray}
               onToggleAllGray={() => setAllGray((v) => !v)}
               selected={selected}
@@ -515,6 +507,7 @@ export default function Board(props: {
               onToggleSelectedGray={() => {
                 if (selected) replace({ ...selected, gray: !selected.gray });
               }}
+              onToggleAlwaysOnTop={toggleAlwaysOnTop}
               onRemoveSelected={remove}
               theme={theme}
               onToggleTheme={onToggleTheme}

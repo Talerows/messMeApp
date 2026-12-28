@@ -1,6 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { BoardImage, ThemeMode } from './types';
-import { SquarePlus, Shrink, PaintbrushVertical, ArrowLeft } from 'lucide-react';
+import { SquarePlus, Shrink, PaintbrushVertical, ArrowLeft, LayersArrowUp } from 'lucide-react';
 
 type ToolbarPalette = {
   button: string;
@@ -19,6 +19,7 @@ type BoardToolbarProps = {
   onToggleFlipX: () => void;
   onToggleFlipY: () => void;
   onToggleSelectedGray: () => void;
+  onToggleAlwaysOnTop: () => void;
   onRemoveSelected: () => void;
   theme: ThemeMode;
   onToggleTheme: () => void;
@@ -73,6 +74,13 @@ export default function BoardToolbar(props: BoardToolbarProps) {
               label="Grises"
               active={selected.gray}
               onPress={props.onToggleSelectedGray}
+              palette={palette}
+            />
+            <Button
+              icon={<LayersArrowUp size={22} color={palette.label} style={{ marginRight: 4 }} />}
+              label="Siempre encima"
+              active={selected.alwaysOnTop}
+              onPress={props.onToggleAlwaysOnTop}
               palette={palette}
             />
             <Button label="Borrar" onPress={props.onRemoveSelected} palette={palette} />
