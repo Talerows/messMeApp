@@ -1,6 +1,6 @@
 # SPEC 06 — Recorte no destructivo de imágenes
 
-> **Estado:** Draft
+> **Estado:** aprovado
 > **Depende de:** Ninguna
 > **Fecha:** 2026-12-28
 > **Objetivo:** Añadir un modo Crop para limitar la porción visible de una imagen con un rectángulo libre, sin reescalar ni alterar el archivo original.
@@ -14,7 +14,7 @@
 - Al entrar en Crop, mantener la cámara actual. No ajustar, recentrar ni cambiar automáticamente el zoom.
 - Permitir seleccionar un rectángulo de proporción libre sobre el área visible de la imagen. La selección inicial cubre toda la imagen actual y se puede mover y redimensionar.
 - Al volver a pulsar Crop, aplicar el área seleccionada y salir del modo. No añadir un flujo Cancelar.
-- En una edición posterior, mostrar el área actualmente recortada y permitir reducirla o mover la selección dentro de ella. No permitir ampliarla más allá del recorte actual ni añadir una acción para restablecer la imagen completa.
+- En una edición posterior, mostrar el área actualmente recortada, permitir ampliarla más allá del recorte actual hasta volver a la imagen total,no añadir una acción para restablecer la imagen completa.
 - Conservar la escala original de los píxeles: reducir los límites visibles de `BoardImage` proporcionalmente al área seleccionada, sin estirar ni reescalar la porción conservada.
 - Conservar en el tablero la posición que ocupaba la porción seleccionada antes del recorte.
 - Mostrar el indicador de selección en la orientación visible de la imagen y conservar sus volteos.
@@ -25,9 +25,8 @@
 **Fuera de alcance (para futuras specs):**
 
 - Crop destructivo, generación de un nuevo archivo recortado o reescalado de la imagen.
-- Cancelar o restablecer un recorte, y ampliar un recorte ya aplicado.
+- Cancelar o restablecer un recorte.
 - Ajustar automáticamente la cámara al entrar o salir de Crop.
-- Implementar la transferencia JSON. Cuando se implemente SPEC 04, el atributo de recorte deberá exportarse e importarse.
 - Cambios a otros controles o gestos fuera del modo Crop.
 
 ## Modelo de datos
@@ -53,7 +52,7 @@ export type BoardImage = {
 - El archivo de imagen original y su `key` no cambian.
 - `BoardImage.width` y `BoardImage.height` representan las dimensiones visibles resultantes, a la escala original. `x` e `y` se ajustan para que la porción elegida conserve su posición en el tablero.
 - Los tableros guardados antes de esta spec, sin `crop`, muestran la imagen completa.
-- La propiedad queda incluida en las imágenes guardadas del tablero. La futura implementación JSON de SPEC 04 deberá preservar el rectángulo; los archivos anteriores sin él representan la imagen completa.
+- La propiedad queda incluida en las imágenes guardadas del tablero, los archivos anteriores sin él representan la imagen completa.
 
 ## Plan de implementación
 

@@ -68,6 +68,7 @@ export default function Board(props: {
   const [images, setImages] = useState<BoardImage[]>([]);
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, scale: 1 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [cropMode, setCropMode] = useState(false);
   const [boardOnly, setBoardOnly] = useState(false);
   const [allGray, setAllGray] = useState(false);
   const [ready, setReady] = useState(false);
@@ -86,8 +87,8 @@ export default function Board(props: {
   });
 
   // Los gestos leen siempre el estado más reciente desde esta referencia.
-  const latest = useRef({ images, camera, selectedId, boardOnly });
-  latest.current = { images, camera, selectedId, boardOnly };
+  const latest = useRef({ images, camera, selectedId, boardOnly, cropMode });
+  latest.current = { images, camera, selectedId, boardOnly, cropMode };
 
   // Abrir el tablero guardado.
   useEffect(() => {
@@ -97,6 +98,7 @@ export default function Board(props: {
       setImages([]);
       setCamera({ x: 0, y: 0, scale: 1 });
       setSelectedId(null);
+      setCropMode(false);
       try {
         const saved = await storage.loadBoardById(boardId);
         if (saved) {
@@ -395,12 +397,19 @@ export default function Board(props: {
 
   const remove = () => {
     if (!selected) return;
+    if (cropMode) return;
     setImages((list) => list.filter((i) => i.id !== selected.id));
     setSelectedId(null);
     storage.deleteImage(selected.key).catch((e) => setError(`No se pudo borrar: ${String(e)}`));
   };
 
+  const toggleCrop = () => {
+    if (!selected) return;
+    setCropMode((active) => !active);
+  };
+
   const toggleBoardOnly = () => {
+    if (cropMode) return;
     if (boardOnly) {
       setBoardOnly(false);
     } else {
@@ -517,6 +526,8 @@ export default function Board(props: {
               }}
               onToggleAlwaysOnTop={toggleAlwaysOnTop}
               onRemoveSelected={remove}
+              cropMode={cropMode}
+              onToggleCrop={toggleCrop}
               theme={theme}
               onToggleTheme={onToggleTheme}
               onReturnToSelector={returnToSelector}
