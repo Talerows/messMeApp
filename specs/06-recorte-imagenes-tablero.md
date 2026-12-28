@@ -14,7 +14,7 @@
 - Al entrar en Crop, mantener la cámara actual. No ajustar, recentrar ni cambiar automáticamente el zoom.
 - Permitir seleccionar un rectángulo de proporción libre sobre el área visible de la imagen. La selección inicial cubre toda la imagen actual y se puede mover y redimensionar.
 - Al volver a pulsar Crop, aplicar el área seleccionada y salir del modo. No añadir un flujo Cancelar.
-- En una edición posterior, mostrar la imagen recortada normal y una copia de la fuente completa al 50% de opacidad, alineada con el origen de la imagen editada. La selección inicial corresponde al recorte actual y puede ampliarse o reducirse dentro de la imagen completa, sin añadir una acción para restablecerla.
+- En una edición posterior, mostrar la imagen recortada normal y una copia de la fuente completa al 30% de opacidad, alineada con el origen de la imagen editada. La selección inicial corresponde al recorte actual y puede ampliarse o reducirse dentro de la imagen completa, sin añadir una acción para restablecerla.
 - Conservar la escala original de los píxeles: reducir los límites visibles de `BoardImage` proporcionalmente al área seleccionada, sin estirar ni reescalar la porción conservada.
 - Conservar en el tablero la posición que ocupaba la porción seleccionada antes del recorte.
 - Mostrar el indicador de selección en la orientación visible de la imagen y conservar sus volteos.
@@ -80,7 +80,7 @@ export type BoardImage = {
 - **Sí:** Guardar el recorte de forma no destructiva en un rectángulo normalizado opcional relativo a la imagen fuente.
 - **Sí:** Aplicar el recorte al salir pulsando Crop otra vez; no hay acción Cancelar.
 - **Sí:** Al recortar, conservar la escala de los píxeles y la posición de la porción elegida, reduciendo los límites de la imagen en el tablero.
-- **Sí:** En ediciones posteriores, mantener la imagen recortada y mostrar detrás una copia de la fuente completa al 50% de opacidad; usar el recorte aplicado como selección inicial y permitir ampliarlo dentro de la imagen, sin una acción para restablecerlo.
+- **Sí:** En ediciones posteriores, mantener la imagen recortada y mostrar detrás una copia de la fuente completa al 30% de opacidad; usar el recorte aplicado como selección inicial y permitir ampliarlo dentro de la imagen, sin una acción para restablecerlo.
 - **Sí:** Mantener la cámara sin cambios al entrar; durante el modo, permitir sus gestos existentes y conservar sus cambios.
 - **Sí:** Mantener el archivo original y representar el recorte como metadatos.
 - **No:** Reescalar o reemplazar el archivo fuente, o cambiar la proporción de la selección.

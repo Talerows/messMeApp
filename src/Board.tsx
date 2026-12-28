@@ -1,6 +1,6 @@
 import { Canvas, Circle, Group, Rect } from '@shopify/react-native-skia';
 import * as ImagePicker from 'expo-image-picker';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ViewInstance } from 'react-native';
 import { Gesture, GestureDetector, MouseButton } from 'react-native-gesture-handler';
@@ -16,9 +16,11 @@ import {
   zoomAt,
 } from './geometry';
 import BoardToolbar from './BoardToolbar';
+import { CropImageLayer, CropSelectionOverlay, useCropEditor } from './CropEditor';
 import ImageNode from './ImageNode';
 import * as storage from './storage';
-import type { BoardImage, Camera, ImageCrop, ThemeMode } from './types';
+import type { CropDrag } from './CropEditor';
+import type { BoardImage, Camera, ThemeMode } from './types';
 
 const ACCENT = '#4da3ff';
 
@@ -26,94 +28,9 @@ type Drag =
   | { kind: 'camera'; start: Camera }
   | { kind: 'move'; start: BoardImage }
   | { kind: 'resize'; start: BoardImage; sx: number; sy: number }
-  | { kind: 'crop-move'; start: ImageCrop; down: Point }
-  | { kind: 'crop-resize'; start: ImageCrop; sx: number; sy: number };
+  | CropDrag;
 
 type Point = { x: number; y: number };
-
-const FULL_CROP: ImageCrop = { x: 0, y: 0, width: 1, height: 1 };
-const MIN_CROP_SIZE = 0.0001;
-
-function cropBounds(image: BoardImage, crop: ImageCrop) {
-  return {
-    left: image.x - image.width / 2 + crop.x * image.width,
-    top: image.y - image.height / 2 + crop.y * image.height,
-    right: image.x - image.width / 2 + (crop.x + crop.width) * image.width,
-    bottom: image.y - image.height / 2 + (crop.y + crop.height) * image.height,
-  };
-}
-
-function cropPreviewImage(image: BoardImage): BoardImage {
-  const crop = image.crop ?? FULL_CROP;
-  const width = image.width / crop.width;
-  const height = image.height / crop.height;
-  const offsetX = (crop.x + crop.width / 2 - 0.5) * width;
-  const offsetY = (crop.y + crop.height / 2 - 0.5) * height;
-  return {
-    ...image,
-    x: image.x - (image.flipX ? -offsetX : offsetX),
-    y: image.y - (image.flipY ? -offsetY : offsetY),
-    width,
-    height,
-    crop: FULL_CROP,
-  };
-}
-
-function currentCropSelection(image: BoardImage): ImageCrop {
-  const crop = image.crop ?? FULL_CROP;
-  return {
-    ...crop,
-    x: image.flipX ? 1 - crop.x - crop.width : crop.x,
-    y: image.flipY ? 1 - crop.y - crop.height : crop.y,
-  };
-}
-
-function cropHandles(image: BoardImage, crop: ImageCrop) {
-  const bounds = cropBounds(image, crop);
-  return [
-    { sx: -1, sy: -1, x: bounds.left, y: bounds.top },
-    { sx: 1, sy: -1, x: bounds.right, y: bounds.top },
-    { sx: -1, sy: 1, x: bounds.left, y: bounds.bottom },
-    { sx: 1, sy: 1, x: bounds.right, y: bounds.bottom },
-  ];
-}
-
-function containsCrop(image: BoardImage, crop: ImageCrop, point: Point): boolean {
-  const bounds = cropBounds(image, crop);
-  return point.x >= bounds.left && point.x <= bounds.right &&
-    point.y >= bounds.top && point.y <= bounds.bottom;
-}
-
-function resizeCrop(
-  start: ImageCrop,
-  sx: number,
-  sy: number,
-  point: Point,
-  image: BoardImage,
-): ImageCrop {
-  const left = image.x - image.width / 2;
-  const top = image.y - image.height / 2;
-  const startRight = start.x + start.width;
-  const startBottom = start.y + start.height;
-  const oppositeX = sx < 0 ? startRight : start.x;
-  const oppositeY = sy < 0 ? startBottom : start.y;
-  const minWidth = Math.min(MIN_CROP_SIZE, start.width);
-  const minHeight = Math.min(MIN_CROP_SIZE, start.height);
-  const x = Math.max(0, Math.min(1, (point.x - left) / image.width));
-  const y = Math.max(0, Math.min(1, (point.y - top) / image.height));
-  const nextX = sx < 0
-    ? Math.max(0, Math.min(x, oppositeX - minWidth))
-    : Math.min(1, Math.max(x, oppositeX + minWidth));
-  const nextY = sy < 0
-    ? Math.max(0, Math.min(y, oppositeY - minHeight))
-    : Math.min(1, Math.max(y, oppositeY + minHeight));
-  return {
-    x: sx < 0 ? nextX : oppositeX,
-    y: sy < 0 ? nextY : oppositeY,
-    width: Math.abs(oppositeX - nextX),
-    height: Math.abs(oppositeY - nextY),
-  };
-}
 
 type GestureState = {
   down: Point;
@@ -154,8 +71,8 @@ export default function Board(props: {
   const [images, setImages] = useState<BoardImage[]>([]);
   const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, scale: 1 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [cropMode, setCropMode] = useState(false);
-  const [cropSelection, setCropSelection] = useState<ImageCrop>(FULL_CROP);
+  const crop = useCropEditor();
+  const cropMode = crop.active;
   const [boardOnly, setBoardOnly] = useState(false);
   const [allGray, setAllGray] = useState(false);
   const [ready, setReady] = useState(false);
@@ -174,8 +91,8 @@ export default function Board(props: {
   });
 
   // Los gestos leen siempre el estado más reciente desde esta referencia.
-  const latest = useRef({ images, camera, selectedId, boardOnly, cropMode, cropSelection });
-  latest.current = { images, camera, selectedId, boardOnly, cropMode, cropSelection };
+  const latest = useRef({ images, camera, selectedId, boardOnly, cropMode });
+  latest.current = { images, camera, selectedId, boardOnly, cropMode };
 
   // Abrir el tablero guardado.
   useEffect(() => {
@@ -185,8 +102,7 @@ export default function Board(props: {
       setImages([]);
       setCamera({ x: 0, y: 0, scale: 1 });
       setSelectedId(null);
-      setCropMode(false);
-      setCropSelection(FULL_CROP);
+      crop.reset();
       try {
         const saved = await storage.loadBoardById(boardId);
         if (saved) {
@@ -209,7 +125,7 @@ export default function Board(props: {
         setError(`No se pudo abrir el tablero: ${String(e)}`);
       }
     })();
-  }, [boardId]);
+  }, [boardId, crop.reset]);
 
   // Guardado automático del contenido.
   useEffect(() => {
@@ -326,8 +242,7 @@ export default function Board(props: {
       .onStart(() => {
         const state = gestureState.current;
         if (state.pinching) return;
-        const { images, camera, selectedId, boardOnly, cropMode, cropSelection } =
-          latest.current;
+        const { images, camera, selectedId, boardOnly, cropMode } = latest.current;
         if (boardOnly) {
           state.drag = { kind: 'camera', start: camera };
           return;
@@ -335,21 +250,9 @@ export default function Board(props: {
         const p = toWorld(state.down, camera);
         const selected = images.find((i) => i.id === selectedId);
         if (cropMode && selected) {
-          const preview = cropPreviewImage(selected);
-          const cropCorner = cropHandles(preview, cropSelection).find(
-            (c) => Math.hypot(c.x - p.x, c.y - p.y) <= 24 / camera.scale,
-          );
-          if (cropCorner) {
-            state.drag = {
-              kind: 'crop-resize',
-              start: cropSelection,
-              sx: cropCorner.sx,
-              sy: cropCorner.sy,
-            };
-            return;
-          }
-          if (containsCrop(preview, cropSelection, p)) {
-            state.drag = { kind: 'crop-move', start: cropSelection, down: p };
+          const cropDrag = crop.startDrag(selected, p, camera.scale);
+          if (cropDrag) {
+            state.drag = cropDrag;
             return;
           }
           state.drag = { kind: 'camera', start: camera };
@@ -379,34 +282,15 @@ export default function Board(props: {
         const dy = e.translationY;
         if (drag.kind === 'camera') {
           setCamera({ ...drag.start, x: drag.start.x + dx, y: drag.start.y + dy });
-        } else if (drag.kind === 'crop-move') {
+        } else if (drag.kind === 'crop-move' || drag.kind === 'crop-resize') {
           const selected = latest.current.images.find(
             (image) => image.id === latest.current.selectedId,
           );
           if (!selected) return;
-          const preview = cropPreviewImage(selected);
-          const point = toWorld({ x: state.down.x + dx, y: state.down.y + dy }, camera);
-          const deltaX = (point.x - drag.down.x) / preview.width;
-          const deltaY = (point.y - drag.down.y) / preview.height;
-          setCropSelection({
-            ...drag.start,
-            x: Math.max(0, Math.min(1 - drag.start.width, drag.start.x + deltaX)),
-            y: Math.max(0, Math.min(1 - drag.start.height, drag.start.y + deltaY)),
-          });
-        } else if (drag.kind === 'crop-resize') {
-          const selected = latest.current.images.find(
-            (image) => image.id === latest.current.selectedId,
-          );
-          if (!selected) return;
-          const preview = cropPreviewImage(selected);
-          setCropSelection(
-            resizeCrop(
-              drag.start,
-              drag.sx,
-              drag.sy,
-              toWorld({ x: state.down.x + dx, y: state.down.y + dy }, camera),
-              preview,
-            ),
+          crop.updateDrag(
+            selected,
+            drag,
+            toWorld({ x: state.down.x + dx, y: state.down.y + dy }, camera),
           );
         } else if (drag.kind === 'move') {
           const moved = {
@@ -536,11 +420,6 @@ export default function Board(props: {
   };
 
   const selected = images.find((i) => i.id === selectedId);
-  const cropPreview = selected && cropMode ? cropPreviewImage(selected) : undefined;
-  const activeCropBounds =
-    cropPreview ? cropBounds(cropPreview, cropSelection) : null;
-  const activeCropHandles =
-    cropPreview ? cropHandles(cropPreview, cropSelection) : [];
 
   const remove = () => {
     if (!selected) return;
@@ -553,32 +432,9 @@ export default function Board(props: {
   const toggleCrop = () => {
     if (!selected) return;
     if (cropMode) {
-      const preview = cropPreviewImage(selected);
-      const sourceX = selected.flipX
-        ? 1 - cropSelection.x - cropSelection.width
-        : cropSelection.x;
-      const sourceY = selected.flipY
-        ? 1 - cropSelection.y - cropSelection.height
-        : cropSelection.y;
-      const crop: ImageCrop = {
-        x: sourceX,
-        y: sourceY,
-        width: cropSelection.width,
-        height: cropSelection.height,
-      };
-      const cropped: BoardImage = {
-        ...selected,
-        x: preview.x + (cropSelection.x + cropSelection.width / 2 - 0.5) * preview.width,
-        y: preview.y + (cropSelection.y + cropSelection.height / 2 - 0.5) * preview.height,
-        width: preview.width * cropSelection.width,
-        height: preview.height * cropSelection.height,
-        crop,
-      };
-      replace(cropped);
-      setCropMode(false);
+      replace(crop.apply(selected));
     } else {
-      setCropSelection(currentCropSelection(selected));
-      setCropMode(true);
+      crop.enter(selected);
     }
   };
 
@@ -628,40 +484,23 @@ export default function Board(props: {
                 ]}
               >
                 {images.map((item) =>
-                  cropMode && item.id === selectedId && item.crop ? (
-                    <Fragment key={item.id}>
-                      <ImageNode
-                        item={cropPreviewImage(item)}
-                        forceGray={allGray}
-                        opacity={0.3}
-                      />
-                      <ImageNode item={item} forceGray={allGray} />
-                    </Fragment>
+                  item.id === selectedId ? (
+                    <CropImageLayer
+                      key={item.id}
+                      image={item}
+                      active={cropMode}
+                      forceGray={allGray}
+                    />
                   ) : (
                     <ImageNode key={item.id} item={item} forceGray={allGray} />
                   ),
                 )}
-                {activeCropBounds ? (
-                  <>
-                    <Rect
-                      x={activeCropBounds.left}
-                      y={activeCropBounds.top}
-                      width={activeCropBounds.right - activeCropBounds.left}
-                      height={activeCropBounds.bottom - activeCropBounds.top}
-                      color={ACCENT}
-                      style="stroke"
-                      strokeWidth={2 / camera.scale}
-                    />
-                    {activeCropHandles.map((corner) => (
-                      <Circle
-                        key={`${corner.sx},${corner.sy}`}
-                        cx={corner.x}
-                        cy={corner.y}
-                        r={9 / camera.scale}
-                        color={ACCENT}
-                      />
-                    ))}
-                  </>
+                {cropMode && selected ? (
+                  <CropSelectionOverlay
+                    image={crop.previewImage(selected)}
+                    selection={crop.selection}
+                    cameraScale={camera.scale}
+                  />
                 ) : selected ? (
                   <>
                     <Rect
