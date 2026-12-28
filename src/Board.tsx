@@ -101,7 +101,11 @@ export default function Board(props: {
         const saved = await storage.loadBoardById(boardId);
         if (saved) {
           const loaded = await Promise.all(
-            saved.images.map(async (i) => ({ ...i, uri: await storage.resolveUri(i.key) })),
+            saved.images.map(async (i) => ({
+              ...i,
+              alwaysOnTop: i.alwaysOnTop ?? false,
+              uri: await storage.resolveUri(i.key),
+            })),
           );
           setImages(loaded);
           setCamera(saved.camera);
@@ -349,6 +353,7 @@ export default function Board(props: {
           flipX: false,
           flipY: false,
           gray: false,
+          alwaysOnTop: false,
         });
       }
       setImages((list) => [...list, ...added]);

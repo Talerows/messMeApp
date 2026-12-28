@@ -12,6 +12,7 @@ export type BoardImage = {
   flipX: boolean;
   flipY: boolean;
   gray: boolean;
+  alwaysOnTop: boolean;
 };
 
 /** pantalla = lienzo * scale + (x, y) */

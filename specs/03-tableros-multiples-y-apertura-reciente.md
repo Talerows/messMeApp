@@ -1,6 +1,6 @@
 # SPEC 03 — Tableros múltiples y apertura reciente
 
-> **Estado:** Approved
+> **Estado:** Implemented 
 > **Depende de:** SPEC 02
 > **Fecha:** 2026-12-21
 > **Objetivo:** Administrar varios tableros locales y abrir automáticamente el que se modificó más recientemente.
@@ -57,15 +57,15 @@ export type BoardCollection = {
 
 ## Criterios de aceptación
 
-- [ ] Es posible crear varios tableros vacíos con IDs únicos y nombres generados; se permiten nombres repetidos.
-- [ ] El selector lista los tableros por `modifiedAt` descendente y permite abrir, renombrar y eliminar cada uno.
-- [ ] Renombrar o seleccionar un tablero no cambia su fecha de modificación.
-- [ ] Una modificación del contenido actualiza la fecha de ese tablero; al reiniciar, se abre el de fecha más reciente.
-- [ ] Si no hay tableros al iniciar o se elimina el último, aparece el selector con la acción para crear un tablero.
-- [ ] El borrado pide confirmación y elimina los archivos de imagen del tablero solo si no están referenciados por otro.
-- [ ] Volver al selector guarda primero los cambios pendientes y el botón está junto al control de tema en `BoardToolbar`.
-- [ ] Desde el selector, abrir otro tablero muestra su contenido y cámara guardados, sin alterar los demás.
-- [ ] En modo de tablero completo, es necesario salir del modo para usar el botón de regreso, ya que la barra inferior permanece oculta.
+- [x] Es posible crear varios tableros vacíos con IDs únicos y nombres generados; se permiten nombres repetidos.
+- [x] El selector lista los tableros por `modifiedAt` descendente y permite abrir, renombrar y eliminar cada uno.
+- [x] Renombrar o seleccionar un tablero no cambia su fecha de modificación.
+- [x] Una modificación del contenido actualiza la fecha de ese tablero; al reiniciar, se abre el de fecha más reciente.
+- [x] Si no hay tableros al iniciar o se elimina el último, aparece el selector con la acción para crear un tablero.
+- [x] El borrado pide confirmación y elimina los archivos de imagen del tablero solo si no están referenciados por otro.
+- [x] Volver al selector guarda primero los cambios pendientes y el botón está junto al control de tema en `BoardToolbar`.
+- [x] Desde el selector, abrir otro tablero muestra su contenido y cámara guardados, sin alterar los demás.
+- [x] En modo de tablero completo, es necesario salir del modo para usar el botón de regreso, ya que la barra inferior permanece oculta.
 
 ## Decisiones tomadas y descartadas
 
